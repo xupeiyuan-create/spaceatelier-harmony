@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "空间造物局主模块"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "交互式空间布置与方案编辑"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "空间造物局"
+    }
+  ]
+}
