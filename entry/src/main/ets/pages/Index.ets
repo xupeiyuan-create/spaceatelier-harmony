@@ -44,6 +44,7 @@ struct Index {
   @State conflictIds: string[] = [];
   // ---- 方案库 / 存档 ----
   @State plans: Plan[] = [];
+  @State planNotice: string = '';
   @State savedAt: number = 0;
   @State banner: string = '';
   @State bannerType: string = 'info';
@@ -69,6 +70,7 @@ struct Index {
 
   // ---- 非响应式内部状态 ----
   private cv: CanvasRenderingContext2D = new CanvasRenderingContext2D(new RenderingContextSettings(true));
+  private tabsController: TabsController = new TabsController();
   private cvReady: boolean = false;
   private history: HistoryState = createHistory(HISTORY_LIMIT);
   private dragId: string = '';
@@ -76,6 +78,7 @@ struct Index {
   private dragStartY: number = 0;
   private dragMoved: boolean = false;
   private dragBefore: SpaceItem[] = [];
+  private dragEdge: string = '';
   private saving: boolean = false;
   private pendingSave: boolean = false;
   private saveTimer: number = -1;
@@ -445,6 +448,7 @@ struct Index {
     if (event.type === TouchType.Down) {
       const hit = hitTest(this.items, tx, ty);
       this.dragMoved = false;
+      this.dragEdge = '';
       if (hit) {
         this.selectedId = hit.id;
         this.dragId = hit.id;
@@ -468,8 +472,13 @@ struct Index {
         this.items = res.items;
         this.draftDirty = true;
         this.refreshDerived();
-        if (res.message.length > 0) this.setStatus(res.message, 'warn');
-        else this.setStatus('拖动中 · 位置 ' + res.item.x.toFixed(2) + ', ' + res.item.y.toFixed(2) + ' m', 'info');
+        if (res.message.length > 0) {
+          this.dragEdge = res.message;
+          this.setStatus(res.message, 'warn');
+        } else {
+          this.dragEdge = '';
+          this.setStatus('拖动中 · 位置 ' + res.item.x.toFixed(2) + ', ' + res.item.y.toFixed(2) + ' m', 'info');
+        }
         this.drawCanvas();
       }
       return;
@@ -479,7 +488,12 @@ struct Index {
         historyPush(this.history, this.dragBefore);
         this.syncHistory();
         this.dragMoved = false;
-        this.setStatus('已移动「' + this.nameOf(this.dragId) + '」到 (' + this.posOf(this.dragId) + ')', 'ok');
+        if (this.dragEdge.length > 0) {
+          this.setStatus(this.dragEdge + '，已停在 (' + this.posOf(this.dragId) + ')', 'warn');
+        } else {
+          this.setStatus('已移动「' + this.nameOf(this.dragId) + '」到 (' + this.posOf(this.dragId) + ')', 'ok');
+        }
+        this.dragEdge = '';
         this.saveNow();
       }
       this.dragId = '';
@@ -730,9 +744,11 @@ struct Index {
     this.draftDirty = false;
     this.selectedId = '';
     this.banner = '';
+    this.planNotice = '';
     this.resetHistory();
     this.refreshDerived();
     this.currentTab = 0;
+    this.tabsController.changeIndex(0);
     this.setStatus('已打开「' + p.name + '」· 修订 v' + p.revision + '，可继续编辑', 'ok');
     this.saveNow();
     setTimeout(() => { this.drawCanvas(); }, 80);
@@ -747,7 +763,7 @@ struct Index {
       primaryButton: {
         value: '取消',
         action: () => {
-          this.setStatus('已取消删除', 'info');
+          this.planNotice = '已取消删除';
         }
       },
       secondaryButton: {
@@ -762,9 +778,11 @@ struct Index {
               this.draftDirty = true;
             }
             this.savedAt = Date.now();
+            this.planNotice = res.message + '，共剩余 ' + res.plans.length + ' 份';
             this.setStatus(res.message + '，共剩余 ' + res.plans.length + ' 份', 'ok');
             this.saveNow();
           } else {
+            this.planNotice = res.message;
             this.setStatus(res.message, 'warn');
           }
         }
@@ -821,10 +839,6 @@ struct Index {
     .width('100%')
     .height('100%')
     .justifyContent(FlexAlign.Center)
-    .onClick(() => {
-      this.currentTab = idx;
-      if (idx === 0) setTimeout(() => { this.drawCanvas(); }, 60);
-    })
   }
 
   @Builder
@@ -1208,6 +1222,24 @@ struct Index {
       .width('100%')
       .alignItems(VerticalAlign.Center)
 
+      if (this.planNotice.length > 0) {
+        Row({ space: 6 }) {
+          Text('●')
+            .fontSize(8)
+            .fontColor(C_SAGE)
+          Text(this.planNotice)
+            .fontSize(11.5)
+            .fontColor(C_SAGE)
+            .layoutWeight(1)
+            .maxLines(2)
+        }
+        .width('100%')
+        .padding({ left: 10, right: 10, top: 7, bottom: 7 })
+        .backgroundColor(C_SAGE_SOFT)
+        .borderRadius(10)
+        .margin({ top: 8 })
+      }
+
       if (this.plans.length === 0) {
         Column({ space: 8 }) {
           Text('案')
@@ -1239,6 +1271,7 @@ struct Index {
             .margin({ top: 10 })
             .onClick(() => {
               this.currentTab = 0;
+              this.tabsController.changeIndex(0);
               setTimeout(() => { this.drawCanvas(); }, 80);
             })
         }
@@ -1683,7 +1716,7 @@ struct Index {
   build() {
     Stack({ alignContent: Alignment.Bottom }) {
       Column() {
-        Tabs({ barPosition: BarPosition.End }) {
+        Tabs({ barPosition: BarPosition.End, controller: this.tabsController }) {
           TabContent() {
             this.EditorTab()
           }.tabBar(this.TabItem('造物台', 0, ''))
