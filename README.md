@@ -169,7 +169,8 @@ spaceatelier-harmony/
 │   ├── ui.py                          hdc + uitest 驱动封装（dumpLayout/click/swipe/inputText/snapshot）
 │   ├── demo.py                        16 步完整验收流程 + 21 张截图 + 运行日志
 │   └── record.py                      设备端连续截帧 + ffmpeg 合成演示视频
-├── tools/                             架构图/流程图/报告配图生成脚本
+├── tools/                             架构图/流程图/报告配图生成脚本、fill_report.py 报告填充脚本
+├── report/                            个人报告 WORD 副本（与提交件一致）
 ├── docs/                              软件需求说明书、运行日志、测试日志、录屏日志、示意图
 ├── screenshots/                       21 张原生运行截图
 ├── recordings/demo-recording.mp4      演示视频
@@ -189,16 +190,21 @@ spaceatelier-harmony/
 
 所有提交均由本人账号 `xupeiyuan-create <373027688+xupeiyuan-create@users.noreply.github.com>` 完成，完整历史见 [Commits](https://github.com/xupeiyuan-create/spaceatelier-harmony/commits/main)。关键节点：
 
-| 短哈希 | 提交说明 |
-| --- | --- |
-| `4aa9cb6` | chore: 初始化 HarmonyOS 5.0.5(API 17) 工程脚手架 |
-| `3d048fd` | feat(engine): 新增纯逻辑空间布置引擎 SpaceEngine |
-| `1219195` | feat(ui): 造物台 Canvas 交互、方案库与自检页 |
-| `5361ec4` | test: 新增 50 条 Node 自动化测试（直接加载 SpaceEngine.ts 源码） |
-| `bb4e5b1` | chore(scripts): 新增 hdc+uitest 界面自动化驱动脚本 |
-| `7f3beab` | fix(ui): 撤销/重做常驻状态栏，修复选中物件后无法撤销的问题 |
-| `299c8f4` | test(hypium): 新增 26 条设备侧 ohosTest 用例与测试模块 |
-| 其余 | 拖拽贴边提示、标签页切换、方案库删除提示、文档、截图/录屏证据等后续提交，以 GitHub 页面为准 |
+| 短哈希 | 提交说明 | 主要变更 |
+| --- | --- | --- |
+| `4aa9cb6` | chore: 初始化 HarmonyOS 5.0.5(API 17) 工程脚手架 | 工程配置、资源、EntryAbility、scripts/env.sh |
+| `3d048fd` | feat(engine): 新增纯逻辑空间布置引擎 SpaceEngine | 模型、底图/物件、OBB 几何、编辑操作、撤销重做、方案规则、存档编解码、21 条自检 |
+| `1219195` | feat(ui): 造物台 Canvas 交互、方案库与自检页 | Index.ets 三页 UI、StorageService、自动保存与恢复 |
+| `5361ec4` | test: 新增 50 条 Node 自动化测试 | geometry / editor / store 三个测试文件 + 根 package.json |
+| `bb4e5b1` | chore(scripts): 新增 hdc+uitest 界面自动化驱动脚本 | scripts/ui.py |
+| `7f3beab` | fix(ui): 撤销/重做常驻状态栏 | 修复选中物件后无法撤销 |
+| `299c8f4` | test(hypium): 新增 26 条设备侧 ohosTest 用例与测试模块 | entry/src/ohosTest |
+| `4e1424c` | fix(ui): 打开方案自动切回造物台、方案库删除提示与贴边提示保持 | TabsController、planNotice、dragEdge |
+| `d3b4f78` | test(evidence): 新增完整验收自动化、录屏与报告配图脚本 | demo.py、record.py、tools/*.py |
+| `339dd10` | docs: 补充 README、软件需求说明书与测试/运行/录屏日志 | README、docs/*.md、docs/*.png |
+| `b4328b8` | test(evidence): 入库 21 张原生运行截图与 3 分 08 秒演示视频 | screenshots/、recordings/demo-recording.mp4 |
+
+> 以上 11 条为应用开发与证据采集阶段提交；之后还有入库个人报告（`report/`）、报告生成脚本与提交记录表更新的收尾提交，完整历史见 GitHub Commits 页。
 
 ## 11. 相关文档
 
