@@ -587,11 +587,11 @@ def main():
     for p in doc.paragraphs:
         t = p.text.strip()
         if t.startswith('图2.1'):
-            insert_picture_after(p, ARCH, 15.0)
+            insert_picture_after(p, ARCH, 14.4)
         elif t.startswith('图3.1'):
             insert_picture_after(p, FLOW, 12.8)
         elif t.startswith('图6.1'):
-            insert_picture_after(p, SHOT_MAIN, 15.0)
+            insert_picture_after(p, SHOT_MAIN, 14.4)
         elif t.startswith('图6.2'):
             insert_picture_after(p, SHOT_RESTORE, 12.0)
 
