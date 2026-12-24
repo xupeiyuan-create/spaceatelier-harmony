@@ -1072,7 +1072,7 @@ struct Index {
         .margin({ top: 7 })
       }
 
-      // ---- 状态反馈行 ----
+      // ---- 状态反馈行（撤销/重做常驻，任意选中状态都可用） ----
       Row({ space: 6 }) {
         Text('●')
           .fontSize(8)
@@ -1083,21 +1083,29 @@ struct Index {
           .maxLines(1)
           .textOverflow({ overflow: TextOverflow.Ellipsis })
           .layoutWeight(1)
-        if (this.undoCount > 0) {
-          Text('↶ ' + this.undoCount)
-            .fontSize(10.5)
-            .fontColor(C_SUB)
-        }
-        if (this.redoCount > 0) {
-          Text('↷ ' + this.redoCount)
-            .fontSize(10.5)
-            .fontColor(C_SUB)
-        }
+        Text('撤销')
+          .fontSize(10.5)
+          .fontColor(this.undoCount > 0 ? C_INK : '#B5BAC2')
+          .textAlign(TextAlign.Center)
+          .width(42)
+          .height(22)
+          .backgroundColor('#ECE8DF')
+          .borderRadius(7)
+          .onClick(() => { this.onUndo(); })
+        Text('重做')
+          .fontSize(10.5)
+          .fontColor(this.redoCount > 0 ? C_INK : '#B5BAC2')
+          .textAlign(TextAlign.Center)
+          .width(42)
+          .height(22)
+          .backgroundColor('#ECE8DF')
+          .borderRadius(7)
+          .onClick(() => { this.onRedo(); })
       }
       .width('100%')
-      .padding({ left: 10, right: 10 })
+      .padding({ left: 6, right: 0 })
       .margin({ top: 6 })
-      .height(18)
+      .height(24)
 
       // ---- 物件库 ----
       Row() {
