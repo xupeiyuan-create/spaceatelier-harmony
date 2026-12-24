@@ -1,0 +1,10 @@
+{
+  "name": "spaceatelier-harmony",
+  "version": "1.0.0",
+  "private": true,
+  "description": "空间造物局 —— 交互式空间布置与方案编辑 HarmonyOS 应用；此文件仅用于在仓库根目录运行 Node 侧自动化测试",
+  "scripts": {
+    "test": "node --test tests/node/geometry.test.mjs tests/node/editor.test.mjs tests/node/store.test.mjs",
+    "test:engine": "node -e \"import('./entry/src/main/ets/domain/SpaceEngine.ts').then(m => { const r = m.runSelfTest(); console.log('自检 ' + r.passed + '/' + r.total + ' 通过'); process.exit(r.failed ? 1 : 0); })\""
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "name": "spaceatelier-tests",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "空间造物局核心引擎自动化测试：直接加载 HarmonyOS 工程 entry/src/main/ets/domain/SpaceEngine.ts",
+  "scripts": {
+    "test": "node --test *.test.mjs"
+  }
+}
