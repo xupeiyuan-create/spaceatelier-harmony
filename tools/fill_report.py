@@ -98,6 +98,26 @@ def replace_parts(p, parts):
             set_font(r, font_name, size, False, color)
 
 
+
+def split_into_paragraphs(p, parts):
+    """把含 \n 的长段落拆成多个独立段落：每个自然段都能单独首行缩进与设置行距。"""
+    anchor = p._p
+    for text in parts[1:]:
+        new_el = copy.deepcopy(p._p)
+        for r in list(new_el.findall(qn('w:r'))):
+            new_el.remove(r)
+        anchor.addnext(new_el)
+        anchor = new_el
+        np = Paragraph(new_el, p._parent)
+        r = np.add_run(text.strip())
+        set_font(r, '宋体', BODY_SIZE, False, (0, 0, 0))
+    # 第一段去掉换行
+    clear_runs(p)
+    r = p.add_run(parts[0].strip())
+    set_font(r, '宋体', BODY_SIZE, False, (0, 0, 0))
+
+
+
 def remove_scoring_section(doc):
     """删除模板中的「评分标准」整节（标题 + 4 张评分表 + 空段），保留封面与目录。"""
     body = doc.element.body
@@ -119,13 +139,16 @@ def remove_scoring_section(doc):
     for el in children[start:end]:
         body.remove(el)
     cover_last = children[start - 1]
-    br_p = OxmlElement('w:p')
-    br_r = OxmlElement('w:r')
-    br = OxmlElement('w:br')
-    br.set(qn('w:type'), 'page')
-    br_r.append(br)
-    br_p.append(br_r)
-    cover_last.addnext(br_p)
+    # 模板封面最后一段已带 <w:sectPr>（分节符本身就会另起一页）；
+    # 若再无脑补一个分页段，会多出一张空白页，因此只在没有分节符时才补分页。
+    if 'sectPr' not in cover_last.xml:
+        br_p = OxmlElement('w:p')
+        br_r = OxmlElement('w:r')
+        br = OxmlElement('w:br')
+        br.set(qn('w:type'), 'page')
+        br_r.append(br)
+        br_p.append(br_r)
+        cover_last.addnext(br_p)
     settings = doc.settings.element
     if settings.find(qn('w:updateFields')) is None:
         upd = OxmlElement('w:updateFields')
@@ -445,7 +468,7 @@ def apply_format(doc):
             continue
         if st in ('填写提示蓝色', '学生正文规范') and txt:
             has_code = any(r.font.name == EN_CODE for r in p.runs)
-            p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+            p.alignment = WD_ALIGN_PARAGRAPH.LEFT if ('http' in txt or 'developer.huawei' in txt) else WD_ALIGN_PARAGRAPH.JUSTIFY
             if has_code:
                 pf.line_spacing_rule = WD_LINE_SPACING.SINGLE
                 pf.first_line_indent = Cm(0)
@@ -454,7 +477,7 @@ def apply_format(doc):
             else:
                 pf.line_spacing = Pt(BODY_LINE)
                 pf.line_spacing_rule = WD_LINE_SPACING.EXACTLY
-                pf.first_line_indent = Cm(0.85)
+                pf.first_line_indent = Cm(0.74)
                 pf.space_before = Pt(0)
                 pf.space_after = Pt(0)
             for r in p.runs:
@@ -507,10 +530,31 @@ def apply_format(doc):
             for r in p.runs:
                 r.font.size = Pt(1)
             continue
+        if 'w:sectPr' in xml:
+            # 目录与正文之间的分节符段落：必须保留，否则目录与正文挤在同一页
+            p = Paragraph(el, doc)
+            pf = p.paragraph_format
+            pf.line_spacing = Pt(1)
+            pf.line_spacing_rule = WD_LINE_SPACING.EXACTLY
+            pf.space_before = Pt(0)
+            pf.space_after = Pt(0)
+            for r in p.runs:
+                r.font.size = Pt(1)
+            continue
         body.remove(el)
 
-    for sec in doc.sections:
-        add_page_number(sec)
+    # 页码：封面与目录沿用模板（无页码）；仅正文所在最后一节写入 PAGE 域，页码从 1 开始
+    secs = doc.sections
+    for idx, sec in enumerate(secs):
+        if idx == len(secs) - 1:
+            add_page_number(sec)
+            sectPr = sec._sectPr
+            pg = sectPr.find(qn('w:pgNumType'))
+            if pg is None:
+                pg = OxmlElement('w:pgNumType')
+                sectPr.append(pg)
+            pg.set(qn('w:fmt'), 'decimal')
+            pg.set(qn('w:start'), '1')
 
 
 def add_page_number(section):
@@ -576,6 +620,8 @@ def main():
                 (CODE_EXPLAIN_2, '宋体', 10.5, None),
                 (CODE_BLOCK_2, 'Consolas', 8.0, None),
             ])
+        elif i == 14:
+            split_into_paragraphs(p, HINTS[14].split('\n'))
         else:
             replace(p, HINTS[i])
 
