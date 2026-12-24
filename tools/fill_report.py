@@ -588,6 +588,23 @@ def add_page_number(section):
     set_run_font(p.add_run(' -'), CN_BODY, EN_BODY, 9)
 
 
+
+def set_cover_underlined(p, text):
+    """封面填空统一格式：与模板一致的黑体 15pt + 下划线，仅保留「标签 run + 带下划线的填空 run」。"""
+    for r in list(p.runs)[1:]:
+        r._element.getparent().remove(r._element)
+    r = p.add_run(text)
+    r.font.name = 'Times New Roman'
+    r.font.size = Pt(15)
+    r.font.underline = True
+    rPr = r._element.get_or_add_rPr()
+    rf = rPr.get_or_add_rFonts()
+    rf.set(qn('w:eastAsia'), '黑体')
+    rf.set(qn('w:ascii'), 'Times New Roman')
+    rf.set(qn('w:hAnsi'), 'Times New Roman')
+
+
+
 def main():
     tpl = Document(TPL)
     doc = Document(TPL)
@@ -601,13 +618,10 @@ def main():
                 if '__23物联1/2' in r.text:
                     r.text = r.text.replace('__23物联1/2_____', '23物联1         ')
         elif t.strip().startswith('学生姓名') and len(p.runs) >= 2:
-            p.runs[1].text = '           '
-            r = p.add_run('徐培源')
-            set_font(r, '宋体', 12)
+            # 与「班级 / 指导教师」同样式：黑体 15pt、带下划线；值从第 10 个空格处开始，下划线总宽约 139pt
+            set_cover_underlined(p, ' ' * 10 + '徐培源' + ' ' * 15)
         elif t.strip().startswith('学    号') and len(p.runs) >= 2:
-            p.runs[1].text = '           '
-            r = p.add_run('20230313121')
-            set_font(r, '宋体', 12)
+            set_cover_underlined(p, ' ' * 10 + '20230313121' + ' ' * 5)
 
     # 2) 正文 15 个填写提示
     hints = [p for p in doc.paragraphs if p.text.strip().startswith('【填写提示】')]
