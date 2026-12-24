@@ -58,8 +58,6 @@ def fresh_install(hap=None):
 def dump(file_name='layout.json'):
     shell('uitest dumpLayout -p /data/local/tmp/layout.json')
     local = os.path.join(TMP, file_name)
-    if os.path.exists(local):
-        os.remove(local)
     hdc(['file', 'recv', '/data/local/tmp/layout.json', file_name], cwd=TMP)
     with open(local, encoding='utf-8') as f:
         return json.load(f)
@@ -147,10 +145,33 @@ def snap(name, sub='screenshots'):
     dest_dir = SHOTS if sub == 'screenshots' else os.path.join(PROJ, sub)
     os.makedirs(dest_dir, exist_ok=True)
     local = os.path.join(dest_dir, name + '.jpeg')
-    if os.path.exists(local):
-        os.remove(local)
     hdc(['file', 'recv', remote, name + '.jpeg'], cwd=dest_dir)
     return local
+
+
+def find_dialog_button(tree, text):
+    """在 AlertDialog 子树内查找按钮文本，避免与页面卡片上的同名按钮混淆。"""
+    def walk(node):
+        if not isinstance(node, dict):
+            return None
+        a = node.get('attributes', {})
+        if isinstance(a, dict) and a.get('type') == 'AlertDialog':
+            for x in iter_nodes(node):
+                ax = x.get('attributes', {})
+                if isinstance(ax, dict) and ax.get('text') == text:
+                    b = parse_bounds(ax.get('bounds', ''))
+                    if b:
+                        return {'type': 'Text', 'text': text, 'b': b, 'clickable': True}
+            return None
+        for c in node.get('children', []):
+            r = walk(c)
+            if r:
+                return r
+        return None
+    r = walk(tree)
+    if not r:
+        raise RuntimeError('AlertDialog 内未找到按钮: %r' % text)
+    return r
 
 
 def texts(tree):
